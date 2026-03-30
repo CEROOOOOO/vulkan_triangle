@@ -1,0 +1,3 @@
+﻿  present.cpp
+C:\Users\cero3\source\repos\CERO\cero\present.cpp(43,1): warning C4715: 'WindowProc': not all control paths return a value
+  cero.vcxproj -> C:\Users\cero3\source\repos\CERO\x64\Debug\cero.exe
