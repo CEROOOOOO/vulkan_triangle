@@ -6,20 +6,19 @@
 #include "imagebuffer.h"
 #include "buffer.h"
 #include "device.h"
+#include "cmdbuffer.h"
+// this is the image which will be showed ion screen 
 VkExtent3D size; // size of an image
 VkImage image;            // it stores the handle of created image // creating an image
 VkResult resultib = VK_SUCCESS;
 VkImage storage_image;    // it stores the handle of created image // storage image
 VkImage input_attachment; // it stores the handle of created image // storage image
-VkCommandBuffer command_buffer;
 VkImageAspectFlags aspect;
-VkDeviceSize offset;                       // memory region that should be mapped and packed from cpu its our source which will be from cpu
-VkDeviceSize data_size;                    // size of data to be packed from cpu to the memory object of gp
 bool creatinganimage() // images are data that we can store in 1d,2d,3d
 {                      // we are here selecting size and format of image dont think too deep we are just setting size and its inteded usage
     using namespace VulkanCookbook;
     //   VkExtent3D size ;//size of an image
-    uint32_t num_mipmaps = 0; // use same for storage
+    uint32_t num_mipmaps = 1; // use same for storage
     uint32_t num_layers = 1;  // use same for storage
     VkSampleCountFlagBits samples = VK_SAMPLE_COUNT_1_BIT;
     VkSampleCountFlagBits samples_storage_image = VK_SAMPLE_COUNT_1_BIT;
@@ -90,29 +89,17 @@ bool creatinganimage() // images are data that we can store in 1d,2d,3d
         std::cout << "couldnt acquire created image \n";
         return false;
     }
-    else
-    {
-        return true;
-    }
     resultib = vkCreateImage(logical_device, &storage_image_create_info, nullptr, &storage_image);
     if (resultib != VK_SUCCESS)
     {
         std::cout << "couldnnt acquire created storage image\n";
         return false;
     }
-    else
-    {
-        return true;
-    }
     resultib = vkCreateImage(logical_device, &attachment_image_create_info, nullptr, &input_attachment);
     if (resultib != VK_SUCCESS)
     {
         std::cout << "couldnnt acquire created storage image\n";
         return false;
-    }
-    else
-    {
-        return true;
     }
 
     return true;
@@ -183,12 +170,23 @@ bool allocatingandbinding() // its like images alo need to have memory of its ow
     {
         std::cout << "couldnt bind image memory\n";
         return false;
-    }
-    resultib = vkBindImageMemory(logical_device, storage_image, memory_object_for_storage_image, 0);
+    }//dont use else cause else return true if i gaveit will just exit function without looking down
+    std::cout << "logical device " << logical_device << "\n";
+    std::cout << "image " << image << "\n";
+    std::cout << "memory object " << memory_object << "\n";
+    std::cout << "storage image " << storage_image << "\n";
+    std::cout << "memory object for storage image" << memory_object_for_storage_image << "\n";
+    //////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+    //lessgo storage image is null lets solve it
+    resultib = vkBindImageMemory(logical_device, storage_image, memory_object_for_storage_image, 0);//this is the error
     if (VK_SUCCESS != resultib)
     {
         std::cout << "couldnt bind storage image memory\n";
         return false;
+    }
+    else
+    {
+        return true;
     }
     return true;
 }
@@ -318,34 +316,5 @@ bool creatingimageview()
         std::cout << " could create an storage image view\n";
         return false;
     }
-    return true;
-}
-bool stagingresources()
-{ // here like i created memory in cpu but i cant just right directly on gpu so we staging buffers to mediate tranfer of data which are writte in cpu side to host visible side ig in integrted gpu its not required but ihave rtx 2050 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-    // its here acting as intermediate which will take dat afrom cpu to gpu
-    using namespace VulkanCookbook;
-    void* data = 0;                                                                                        // its the actual data which i want in staging buffer like it contains data to which i will give it host visin=ble buffer
-    void* local_pointer;                                                                                   // this thing will have the memory address of  that data of stagingbuffer not at all related to gpu memopry
-    resultib = vkMapMemory(logical_device, memory_object_for_staging, offset, data_size, 0, &local_pointer); // here i am getting the local_pointer a adrees of the dsta which is cpu it now have the pointer of host visble memory
-    if (VK_SUCCESS != resultib)
-    { // like now i want to share data so memoryobject contains all i want so i wiill use it now with map memory its
-        std::cout << "error in mapping memory\n";
-        return false;
-    }
-    std::memcpy(local_pointer, data, data_size);      // its saying like copy data like vertex then copy them in local_pointers pointing address
-    std::vector<VkMappedMemoryRange> memory_ranges = {// like its thr range ofmemory ofdevice ig
-                                                      {
-                                                          VK_STRUCTURE_TYPE_MAPPED_MEMORY_RANGE,
-                                                          nullptr,
-                                                          memory_object,
-                                                          offset,
-                                                          data_size} };
-    resultib = vkFlushMappedMemoryRanges(logical_device, static_cast<uint32_t>(memory_ranges.size()), &memory_ranges[0]);
-    if (VK_SUCCESS != resultib)
-    {
-        std::cout << "error in flushing mapping memory\n";
-        return false;
-    }
-    vkUnmapMemory(logical_device, memory_object);
     return true;
 }

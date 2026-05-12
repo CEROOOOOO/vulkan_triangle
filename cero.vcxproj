@@ -102,12 +102,13 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>C:\VulkanSDK\1.4.328.1\Include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>C:\vulkanwindow\SDL3-3.4.2\include;C:\glfw\glfw-3.4.bin.WIN64\include;C:\VulkanSDK\1.4.328.1\Include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalLibraryDirectories>C:\VulkanSDK\1.4.328.1\Lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalLibraryDirectories>C:\glfw\glfw-3.4.bin.WIN64\lib-vc2022;C:\vulkanwindow\SDL3-3.4.2\lib\x64;C:\VulkanSDK\1.4.328.1\Lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>SDL3.lib;glfw3.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
@@ -131,6 +132,7 @@
     <ClCompile Include="device.cpp" />
     <ClCompile Include="imagebuffer.cpp" />
     <ClCompile Include="instance.cpp" />
+    <ClCompile Include="pipeline.cpp" />
     <ClCompile Include="present.cpp" />
     <ClCompile Include="renderpass.cpp" />
     <ClCompile Include="VulkanFunctions.cpp" />
@@ -147,6 +149,7 @@
     <ClInclude Include="device.h" />
     <ClInclude Include="imagebuffer.h" />
     <ClInclude Include="instance.h" />
+    <ClInclude Include="pipeline.h" />
     <ClInclude Include="present.h" />
     <ClInclude Include="renderpass.h" />
     <ClInclude Include="VulkanFunctions.h" />

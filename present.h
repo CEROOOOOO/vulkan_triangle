@@ -2,6 +2,7 @@
 #include <Windows.h>
 #include <iostream>
 #include "VulkanFunctions.h"
+#include <GLFW/glfw3.h>
 bool presentingsurface();
 extern VkSurfaceKHR presentation_surface;
 bool selectingqueuefamilythatsupportspresentationforgivensurface();
@@ -16,6 +17,9 @@ bool transformationofswapchainimages();
 bool formatofswapchainimages();
 bool createswapchain();
 bool gettinghandlesofswapchain();
+bool creatingswapchainimageviews();
+bool creatingsemaphoreimg();
+bool creatingfenceimg();
 bool acquiringswapchainimages();
 bool presentinganimage();
 extern uint32_t number_of_images;
@@ -25,7 +29,10 @@ extern VkFormat image_format;
 extern VkColorSpaceKHR image_color_space;
 extern std::vector<VkSurfaceFormatKHR> surface_formats;
 extern VkSwapchainKHR swapchain;
-extern VkSemaphore semaphore;
-extern VkFence fence;
+extern VkSemaphore imageavailablesemaphore;//signaled in vkacquirenext
+extern VkFence inflightfence;//so this waits indefinetly full untill the queue submission
+extern VkQueue present_queue;
 extern std::vector<VkImage> swapchain_images;
+extern GLFWwindow* window;
 extern uint32_t image_index;
+extern std::vector<VkImageView> swapchain_image_views;

@@ -5,18 +5,20 @@
 #include <string>
 #include "renderpass.h"
 #include "device.h"
+#include "present.h"
 VkResult resultr = VK_SUCCESS;
 VkRenderPass render_pass;
 VkFramebuffer framebuffer;
+std::vector<VkFramebuffer>swapchain_frame_buffers;
 bool renderpassandframebuffer()     // idk how this works but think like there are wo swapchain and one semaphore is signaked when image is acqwuired after that image aquiring there are many steps
-{                                   // maily all are in command buffer this is alsp in cmd buffer like wheen i call render pass i have to specify different drawing command fr that image like i did all these buit at last these all point towarsd render pass
-    using namespace VulkanCookbook; // like color attachembnt it have multiple syppass for multiple things which can be done in render pass
+{                                   // maily all are in command buffer this is alsp in cmd buffer like wheen i call render pass i have to specify different drawing command for that image like i did all these buit at last these all point towarsd render pass
+    using namespace VulkanCookbook; // like color attachembnt it have multiple suppass for multiple things which can be done in render pass
     // at last everyhting i fed to framebuufer no it hold everything and is respoonsible for showinfg
     //  liikethere may be many things liike many images so we are seeting group of images or attachments
     ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
     //----------------------------------------------------------------ATTACHMENTS---------------------------------------------------------------------------------------------------------------------//
     //--> lets create a rebder pass with two subpass--first render in two attchments coor and depth -->second subpass reads data from first subpass (ig) and renders into otherattachment
-    std::vector<VkAttachmentDescription> attachments_descriptions = {
+ /*   std::vector<VkAttachmentDescription> attachments_descriptions = {
         {0,
          VK_FORMAT_R8G8B8A8_UNORM,
          VK_SAMPLE_COUNT_1_BIT,
@@ -44,9 +46,18 @@ bool renderpassandframebuffer()     // idk how this works but think like there a
          VK_ATTACHMENT_STORE_OP_DONT_CARE,
          VK_IMAGE_LAYOUT_UNDEFINED,
          VK_IMAGE_LAYOUT_PRESENT_SRC_KHR
-        } };
+        } };*///i dont need all these for a triangle 
+    VkAttachmentDescription color_attachment{};
+    color_attachment.format = image_format;
+    color_attachment.samples = VK_SAMPLE_COUNT_1_BIT;
+    color_attachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
+    color_attachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+    color_attachment.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
+    color_attachment.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
+    color_attachment.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+    color_attachment.finalLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
     //------------------------------------------------------------------------SUBPASS DEPENDENCY----------------------------------------------------------------------------------------------------------//
-    struct SubpassParameters
+   /* struct SubpassParameters
     {
         VkPipelineBindPoint PipelineType;                      // defines type of pipeline garphics or compute
         std::vector<VkAttachmentReference> InputAttachments;   // from this we will read data during sub pass
@@ -124,9 +135,9 @@ bool renderpassandframebuffer()     // idk how this works but think like there a
             VK_DEPENDENCY_BY_REGION_BIT
 }
     };// i am sure thesee are important so listen carefully
-    //render pass -> just the instructions for images we supply to swapchain 
+    //render pass -> just the instructions for images we supply to swapchain
     //subpasses -> like it divides the operations which are supposed to by done by render pass and it will hacw multipkle supass for a render pass
-    //like on subpass for color one for depth one for blah blah blah blah 
+    //like on subpass for color one for depth one for blah blah blah blah
     //these all are combineed and can be called a render pass .....................
     //--------------------------lets fucking create render pass CREATING RENDER PASS------------------------------------------------------------------------------------------------------------------//
     VkRenderPassCreateInfo render_pass_create_info = {
@@ -140,13 +151,32 @@ bool renderpassandframebuffer()     // idk how this works but think like there a
         static_cast<uint32_t>(subpass_dependencies.size()),
         subpass_dependencies.data()
     };
-    resultr = vkCreateRenderPass(logical_device, &render_pass_create_info, nullptr, &render_pass);//now our render pass is ready to be submitted but wait a minutewith render passs there are only few like geometry verrtices it 
+    resultr = vkCreateRenderPass(logical_device, &render_pass_create_info, nullptr, &render_pass);//now our render pass is ready to be submitted but wait a minutewith render passs there are only few like geometry verrtices it
     if (VK_SUCCESS != resultr)//so we have to create frame buffers which have like information abot the frame we should display they define what images should beused for correswponding attachments defined by our holy moly rener pass
     {
         std::cout << "error creating render pass";
+    }*/
+    //I AM FOLLOWING VULKAN TUTORIAL CAUSE ITS FOCUSED ON A TRIANGLE NOT EVERY FUNCTION
+    VkAttachmentReference colorAttachmentRef{};
+    colorAttachmentRef.attachment = 0;
+    colorAttachmentRef.layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+    VkSubpassDescription subpass{};
+    subpass.pipelineBindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS;
+    subpass.colorAttachmentCount = 1;
+    subpass.pColorAttachments = &colorAttachmentRef;
+    VkRenderPassCreateInfo render_pass_create_info{};
+    render_pass_create_info.sType = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO;
+    render_pass_create_info.attachmentCount = 1;
+    render_pass_create_info.pAttachments = &color_attachment;
+    render_pass_create_info.subpassCount = 1;
+    render_pass_create_info.pSubpasses = &subpass;
+    resultr = vkCreateRenderPass(logical_device, &render_pass_create_info, nullptr, &render_pass);
+    if (resultr != VK_SUCCESS) {
+        std::cout << "error in render pass\n";
+        return false;
     }
     /////-------------------------------------------------------------CREATING FRAMEBUFFER-------------------------------------------------------------------------------------------------------------------------------////////
-    std::vector<VkImageView>attachments;
+   /* std::vector<VkImageView>attachments;
     VkFramebufferCreateInfo frame_buffer_create_info = {
         VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO,
     nullptr,
@@ -164,5 +194,32 @@ bool renderpassandframebuffer()     // idk how this works but think like there a
         return false;
     }
     //___________________________________________craeting something render_______________________________________________//
+    return true;
+    */
+    //I AM FOLLOWING A VULKAN TUTORIAL THOOOOOO I THINNK THIS BOOK TELLS WAY MORE THEN NEEDED I LOVED BOOK BOOK IS NOT THE PROBLEM I AM THE PROBLEM \
+
+    //LIKE SEE FARMEBUFFERS MEANS JUST THE AREA IN WINDOW I WILL DRAW THINGS ON I DEFINED A RENDER PASS WITH SOME CRUCIAL INSTRUCTIONS THOSE INSTRUCTIONS NEED TO BE 
+    //PLACED SOMEWHERE SO FRAMEBUUFERS IS THE POINT WHERE ALL THESE FUNCTIONS I DEFINED ABOVE WILL RENDER 
+    //I HAVE 3 SLIDES OFSWAPCHAIN IMAGES SO I NEED 3 FRAMEBUFFERS RATHER THAN HARD CODING JUST CREATE A VECTOR
+    swapchain_frame_buffers.resize(swapchain_images.size());
+    for (size_t i = 0; i < swapchain_image_views.size(); i++) {
+        VkImageView attachments[] = {
+            swapchain_image_views[i]
+        };
+        VkFramebufferCreateInfo framebufferInfo{};
+        framebufferInfo.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
+        framebufferInfo.renderPass = render_pass;
+        framebufferInfo.attachmentCount = 1;
+        framebufferInfo.pAttachments = attachments;
+        framebufferInfo.width = size_of_images.width;
+        framebufferInfo.height = size_of_images.height;
+        framebufferInfo.layers = 1;
+        resultr = vkCreateFramebuffer(logical_device, &framebufferInfo, nullptr, &swapchain_frame_buffers[i]);
+        if (resultr != VK_SUCCESS) {
+            std::cout << "error creating frame buffer\n";
+            return false;
+        }
+    }
+    framebuffer = swapchain_frame_buffers[image_index];//image index is the index of next available image which is defined by vkacquire nexrt image khr
     return true;
 }

@@ -28,6 +28,21 @@ extern VkPhysicalDeviceMemoryProperties physical_device_memory_properties;
 extern VkFormat format ; // how the buffer should be viewed
 extern VkDeviceSize memory_offset;            // starting point of buffer memory from which the buffer view should be created its our destination its in gpu side
 extern VkDeviceSize memory_range; // its the size if buffer view which we created
+extern VkSemaphore semaphorecmd;
+extern VkFence fencecmd;
+extern VkCommandBuffer cmdbufferforstaging;
+extern VkCommandPool cmdpoolforstaging;
+extern     VkBufferCopy copyregion;
+bool creatingcmdforstaging();
+extern std::vector<VkCommandBuffer> cmdbuffers;
+extern     std::vector<VkBufferMemoryBarrier>buffer_memory_barriers;
+extern VkPipelineStageFlags generating_stages;
+extern VkPipelineStageFlags consuming_stgaes;
 bool creatingbuffer();
 bool allocatingandbindingmemory();
 bool creatingbufferview();
+extern VkDeviceSize offset;                       // memory region that should be mapped and packed from cpu its our source which will be from cpu
+extern VkDeviceSize data_size;                    // size of data to be packed from cpu to the memory object of gp
+bool copyingvertexbuffer();
+
+bool freeingcmd();

@@ -3,6 +3,7 @@
 #include <iostream>
 #include <vector>
 bool LoadExportedVulkanFunction(HMODULE vulkan_library);
+bool checkvalidationlayersupport();
 bool LoadGlobalLevelVulkanFunction();
 bool extensioncount();
 bool createinstance();

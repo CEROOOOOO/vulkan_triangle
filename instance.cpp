@@ -7,6 +7,18 @@
 #include <vector>
 VkInstance instance;//SEE HERE I AM DECLARING INSTANCE WHICH WAS IN EXTERN BEFORE SO NOW THIS INSTANCE HAVE THE DATA ]
 //IF I INCLUDED HEADER INSTANCE THEN THE INSTANCE WILL BE DECLARED SO DONT DECLARE NOW IF YOU DECLARED HERE 
+const uint32_t WIDTH = 800;
+const uint32_t HEIGHT = 600;
+
+const std::vector<const char*> validationLayers = {
+    "VK_LAYER_KHRONOS_validation"
+};
+
+#ifdef NDEBUG
+const bool enableValidationLayers = false;
+#else
+const bool enableValidationLayers = true;
+#endif
 std::vector<char const*> desired_extensions = {
 VK_KHR_SURFACE_EXTENSION_NAME,
 #ifdef VK_USE_PLATFORM_WIN32_KHR
@@ -20,6 +32,32 @@ VK_KHR_SURFACE_EXTENSION_NAME,
 #endif
 
 };
+bool checkvalidationlayersupport() {
+    using namespace VulkanCookbook;
+    uint32_t layerCount;
+    vkEnumerateInstanceLayerProperties(&layerCount, nullptr);
+
+    std::vector<VkLayerProperties> availableLayers(layerCount);
+    vkEnumerateInstanceLayerProperties(&layerCount, availableLayers.data());
+    for (const char* layerName : validationLayers) {//layers which i want 
+        bool layerFound = false;
+
+        for (const auto& layerProperties : availableLayers) {//layers which i have
+            if (strcmp(layerName, layerProperties.layerName) == 0) {//compare compare two string and if 0 i get 0 if two are same 
+                layerFound = true;
+                break;
+            }
+        }
+
+        if (!layerFound) {
+            return false;
+        }
+    }
+
+    return true;
+
+    return true;
+}
 bool LoadExportedVulkanFunction(HMODULE vulkan_library)
 {
     using namespace VulkanCookbook;
@@ -54,7 +92,7 @@ bool extensioncount()
     using namespace VulkanCookbook;
     uint32_t extensions_count = 0;
     VkResult result = VK_SUCCESS;
-    result = vkEnumerateInstanceExtensionProperties(nullptr, &extensions_count, nullptr);
+    result = vkEnumerateInstanceExtensionProperties(nullptr, &extensions_count, nullptr);//like these are for instance level extensiins
     if ((result != VK_SUCCESS) || (extensions_count == 0))
     {
         std::cout << "Could get number of instance" << std::endl;
@@ -68,6 +106,7 @@ bool extensioncount()
         std::cout << "Could get number of instance" << std::endl;
         return false;
     }
+    std::cout << "extension count " << extensions_count << "\n";
 
     return true;
 }
@@ -88,12 +127,14 @@ bool createinstance()
         nullptr,
         0,
         &application_info,
-        0,
-        nullptr,
+        static_cast<uint32_t>(validationLayers.size()),
+        validationLayers.size() > 0 ? &validationLayers[0] : nullptr,
         static_cast<uint32_t>(desired_extensions.size()),
         desired_extensions.size() > 0 ? &desired_extensions[0] : nullptr };
-    
-    VkResult result = vkCreateInstance(&instance_create_info, nullptr, &instance);
+    if (enableValidationLayers && !checkvalidationlayersupport()) {
+        throw std::runtime_error("validation layers requested, but not available!");
+    }
+    VkResult result = vkCreateInstance(&instance_create_info, nullptr, &instance);//this function is from vullkan dll so its loading
     if ((result != VK_SUCCESS) || (instance == VK_NULL_HANDLE))
     {
         std::cout << "not created instance " << std::endl;

@@ -2,7 +2,7 @@
 #include <Windows.h>
 #include <iostream>
 #include "VulkanFunctions.h"
-bool enumeratingavailablephysicaldevice(VkInstance *pinst);
+bool enumeratingavailablephysicaldevice();
 bool loadingdevicelevelfunctions();
 bool loadingdevicelevelfunctionsfromextension();
 bool loadinglogicaldevice();
