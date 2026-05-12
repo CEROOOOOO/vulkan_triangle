@@ -1,3 +1,0 @@
-﻿  cmdbuffer.cpp
-C:\Users\cero3\source\repos\CERO\cero\cmdbuffer.cpp(27,20): warning C4267: 'initializing': conversion from 'size_t' to 'uint32_t', possible loss of data
-  cero.vcxproj -> C:\Users\cero3\source\repos\CERO\x64\Debug\cero.exe
