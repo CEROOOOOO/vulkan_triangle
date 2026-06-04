@@ -23,8 +23,6 @@ VkPipelineMultisampleStateCreateInfo multisample_state_create_info = {};
 VkPipelineColorBlendStateCreateInfo color_blend_state_create_info = {};
 VkPipeline pipe;
 VkPipelineLayout pipe_layout;
-std::vector <VkVertexInputBindingDescription> binding_descriptions;
-std::vector<VkVertexInputAttributeDescription> attribute_descriptions;
 VkViewport viewports{};
 VkRect2D scissor{};
 VkPipelineColorBlendAttachmentState
@@ -44,7 +42,7 @@ std::vector<unsigned char> readSPIRV(const std::string& filename) {
 bool creatingshadermodule()//like this is the storage of shader means spirv is stored here and from here we can send it to pipeline 
 {
 	using namespace VulkanCookbook;
-	std::vector <unsigned char> vertex_source_code = readSPIRV("vertx2.spv");
+	std::vector <unsigned char> vertex_source_code = readSPIRV("vertxxx1.spv");
 	VkShaderModuleCreateInfo vertex_shader_module_create_info = {};
 	vertex_shader_module_create_info.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
 	vertex_shader_module_create_info.pNext = nullptr;
@@ -57,7 +55,7 @@ bool creatingshadermodule()//like this is the storage of shader means spirv is s
 	std:: cout << "couldnt create shader module " << "\n";
 	return false;
 	}
-	std::vector <unsigned char> fragment_source_code = readSPIRV("frag.spv");
+	std::vector <unsigned char> fragment_source_code = readSPIRV("fragxxx2.spv");
 	VkShaderModuleCreateInfo fragment_shader_module_create_info = {};
 	fragment_shader_module_create_info.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
 	fragment_shader_module_create_info.pNext = nullptr;
@@ -114,29 +112,29 @@ bool specifyingpipelineshaderstages()//like in graphics shaders there are many s
 bool vertexbinding()//like to specify from where to take vertex data
 {
 	using namespace VulkanCookbook;
-	binding_descriptions = {
-	{
-		0,
-		3 * sizeof(float),   //  was 8, now 3
-		VK_VERTEX_INPUT_RATE_VERTEX
-	}
-	};
+	//binding_descriptions = {
+	//{
+		//0,
+		//3*sizeof(float),   //  was 8, now 3 cause i have 3 0.0f na that why or i can use the size of that vector aslo 
+		//VK_VERTEX_INPUT_RATE_VERTEX
+	//}
+	//};
 
-	attribute_descriptions = {
-		{
-			0,    // location
-			0,    // binding
-			VK_FORMAT_R32G32B32_SFLOAT,
-			0     // offset
-		}
-	};
+	//attribute_descriptions = {
+		//{
+			//0,    // location
+			//0,    // binding
+			//VK_FORMAT_R32G32B32_SFLOAT,
+			//0     // offset
+	//	}
+	//};
 	vertex_input_state_create_info.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
 	vertex_input_state_create_info.pNext = nullptr;
 	vertex_input_state_create_info.flags = 0;
 	vertex_input_state_create_info.vertexBindingDescriptionCount = binding_descriptions.size();
 	vertex_input_state_create_info.pVertexBindingDescriptions = binding_descriptions.data();
-	vertex_input_state_create_info.vertexAttributeDescriptionCount = attribute_descriptions.size();
-	vertex_input_state_create_info.pVertexAttributeDescriptions = attribute_descriptions.data();
+	vertex_input_state_create_info.vertexAttributeDescriptionCount = 2;
+	vertex_input_state_create_info.pVertexAttributeDescriptions = attribute_descriptions;
 	return true;
 }
 bool pipelineinputassemblystate() {

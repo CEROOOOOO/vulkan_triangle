@@ -1,7 +1,8 @@
 #version 450
 
-layout(location = 0) out vec4 fragColor;
+layout(location = 0) in vec3 inColor;
+layout(location = 0) out vec3 fragColor;
 
 void main() {
-    fragColor = vec4(0.2, 0.8, 0.3, 1.0);
+    fragColor = inColor;
 }

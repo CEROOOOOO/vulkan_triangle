@@ -7,6 +7,8 @@ extern VkBuffer uniform_texel_buffer;
 extern VkBuffer storage_texel_buffer;
 extern VkBuffer staging_buffer;
 extern VkBuffer staging_dst_buffer;
+extern VkBuffer index_buffer;
+extern VkBuffer index_staging_buffer;
 extern VkMemoryRequirements memory_requirements;                           // memory requirements we get requirements of that memory properties
 extern VkMemoryRequirements memory_requirements_for_staging;               // requirements i will need for staging buffer
 extern VkMemoryRequirements memory_requirements_for_dst_staging;           // requirements i will need for staging buffer
@@ -33,13 +35,18 @@ extern VkFence fencecmd;
 extern VkCommandBuffer cmdbufferforstaging;
 extern VkCommandPool cmdpoolforstaging;
 extern     VkBufferCopy copyregion;
+extern VkBufferCopy copyregion_index;
 bool creatingcmdforstaging();
 extern std::vector<VkCommandBuffer> cmdbuffers;
 extern     std::vector<VkBufferMemoryBarrier>buffer_memory_barriers;
 extern VkPipelineStageFlags generating_stages;
 extern VkPipelineStageFlags consuming_stgaes;
+extern std::vector <VkVertexInputBindingDescription> binding_descriptions;
+extern std::vector<uint32_t>indices;
+extern VkVertexInputAttributeDescription * attribute_descriptions;
 bool creatingbuffer();
 bool allocatingandbindingmemory();
+bool bufferbinding();
 bool creatingbufferview();
 extern VkDeviceSize offset;                       // memory region that should be mapped and packed from cpu its our source which will be from cpu
 extern VkDeviceSize data_size;                    // size of data to be packed from cpu to the memory object of gp

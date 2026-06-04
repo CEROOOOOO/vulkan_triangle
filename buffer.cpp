@@ -3,6 +3,7 @@
 #include <iostream>
 #include <vector>
 #include <string>
+#include <array>
 #include "buffer.h"
 #include "device.h"
 #include "present.h"
@@ -12,12 +13,16 @@ VkBuffer uniform_texel_buffer;//dont care
 VkBuffer storage_texel_buffer;//dont care 
 VkBuffer staging_buffer;//sufficient 
 VkBuffer staging_dst_buffer;
+VkBuffer index_buffer;
+VkBuffer index_staging_buffer;
 VkPhysicalDeviceMemoryProperties physical_device_memory_properties;
 VkMemoryRequirements memory_requirements;                           // memory requirements we get requirements of that memory properties
 VkMemoryRequirements memory_requirements_for_staging;               // requirements i will need for staging buffer
 VkMemoryRequirements memory_requirements_for_dst_staging;           // requirements i will need for staging buffer
 VkMemoryRequirements memory_requirements_for_uniform_texel;         // requirements i will need for staging buffer
 VkMemoryRequirements memory_requirements_for_storage_texel;         // requirements i will need for staging buffer
+VkMemoryRequirements memory_requirements_for_index;         // requirements i will need for staging buffer
+VkMemoryRequirements memory_requirements_for_staging_index;         // requirements i will need for staging buffer
 VkDeviceMemory memory_object = VK_NULL_HANDLE;                      // idk but object should be null pointer
 VkDeviceMemory memory_object_for_staging = VK_NULL_HANDLE;          // idk but object should be null pointer when we call vkallocate memory it gets populatec with everything we want like from now on we will use this
 VkDeviceMemory memory_object_for_dst_staging = VK_NULL_HANDLE;      // idk but object should be null pointer
@@ -25,11 +30,15 @@ VkDeviceMemory memory_object_for_storage_image = VK_NULL_HANDLE;    // idk but o
 VkDeviceMemory memory_object_for_attachment_image = VK_NULL_HANDLE; // idk but object should be null pointer
 VkDeviceMemory memory_object_for_uniform_texel = VK_NULL_HANDLE;    // idk but object should be null pointer
 VkDeviceMemory memory_object_for_storage_texel = VK_NULL_HANDLE;    // idk but object should be null pointer
+VkDeviceMemory memory_object_for_index = VK_NULL_HANDLE;    // idk but object should be null pointer
+VkDeviceMemory memory_object_for_staging_index = VK_NULL_HANDLE;    // idk but object should be null pointer
 VkMemoryPropertyFlagBits memory_properties = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT;
 VkMemoryPropertyFlagBits memory_property_for_staging = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT;
 VkMemoryPropertyFlagBits memory_property_for_dst_staging = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT;
 VkMemoryPropertyFlagBits memory_property_for_uniform_texel = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT;
 VkMemoryPropertyFlagBits memory_property_for_storage_texel = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT;
+VkMemoryPropertyFlagBits memory_property_for_index = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT;
+VkMemoryPropertyFlagBits memory_property_for_staging_index = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT;
 VkDeviceSize memory_offset;
 VkDeviceSize memory_range;
 VkFormat format = VK_FORMAT_R8G8B8A8_UNORM; // how the buffer should be viewed
@@ -40,26 +49,40 @@ VkCommandBuffer cmdbufferforstaging;
 VkCommandPool cmdpoolforstaging;
 VkPipelineStageFlags generating_stages = VK_PIPELINE_STAGE_TRANSFER_BIT;
 VkPipelineStageFlags consuming_stgaes = VK_PIPELINE_STAGE_VERTEX_INPUT_BIT;
+std::vector <VkVertexInputBindingDescription> binding_descriptions{};
+//lets write it in c  std::vector<VkVertexInputAttributeDescription> attribute_descriptions{};
+VkVertexInputAttributeDescription* attribute_descriptions;
 std::vector<VkBufferMemoryBarrier>buffer_memory_barriers;
+struct Vertex {
+    float position[2];
+    float color[3];
+};
+static const Vertex triangle_vertices[] = {
+    { { -0.5f,  -0.5f},{0.0f , 1.0f , 0.2f } },//first one is vertex and second one is color  
+    { { -0.5f, 0.5f},{0.0f , 0.0f , 1.0f} },//vertex,color  
+    { {  0.5f, 0.5f},{1.0f , 0.0f , 0.0f } },//vertx,color now lets write another vertex and color cause now i am rendering a rectangle 
+    { {  0.5f,-0.5f},{1.0f , 0.5f , 0.0f} }//this is the fourth coordinate of rectangle
+};
+std::vector<uint32_t>indices = {
+    {0,1,2,2,3,0}
+};
+std::vector<VkCommandBuffer> cmdbuffers;
+VkDeviceSize offset = 0;                     // memory region that should be mapped and packed from cpu its our source which will be from cpu
+VkDeviceSize data_size = sizeof(triangle_vertices);         // size of data to be packed from cpu to the memory object of gp
+VkDeviceSize data_size_for_index =
+sizeof(uint32_t) * indices.size();
 VkBufferCopy copyregion =
 {
     0,
     0,
     data_size
 };
-struct Vertex {
-    float position[3];
+VkBufferCopy copyregion_index =
+{
+    0,
+    0,
+    data_size_for_index
 };
-
-// Triangle vertices (NDC coordinates, so it shows up without any transforms)
-static const Vertex triangle_vertices[] = {
-    { { 0.0f,  0.5f, 0.0f} },  // top    - red
-    { { 0.5f, -0.5f, 0.0f} },  // right  - green
-    { {-0.5f, -0.5f, 0.0f} },  // left   - blue
-};
-std::vector<VkCommandBuffer> cmdbuffers;
-VkDeviceSize offset = 0;                     // memory region that should be mapped and packed from cpu its our source which will be from cpu
-VkDeviceSize data_size = sizeof(triangle_vertices);         // size of data to be packed from cpu to the memory object of gp
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 bool creatingcmdforstaging() {
@@ -71,7 +94,6 @@ bool creatingcmdforstaging() {
         nullptr,
         parameters,
         graphics_queue_family_index
-
     };
     resultb = vkCreateCommandPool(logical_device, &command_pool_create_info, nullptr, &cmdpoolforstaging);
     if (VK_SUCCESS != resultb)
@@ -196,7 +218,43 @@ bool creatingbuffer()
         VK_SHARING_MODE_EXCLUSIVE,
         0,
         nullptr };
-    resultb = vkCreateBuffer(logical_device, &buffer_create_info_dst_staging, nullptr, &staging_dst_buffer);
+    resultb = vkCreateBuffer(logical_device, &buffer_create_info_dst_staging, nullptr, &staging_dst_buffer);//here staging_dst_buffer is going to take data from all that staging i can name it vertex_buffer though if i wanted but let it be 
+    if (VK_SUCCESS != resultb)
+    {
+        std::cout << "cant create dst staging buffer\n";
+        return false;
+    }
+    VkDeviceSize size_src_staging_index = data_size_for_index;
+    VkBufferUsageFlags usage_src_staging_index = VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
+    VkBufferCreateInfo buffer_create_info_for_staging_index = {
+        VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
+        nullptr,
+        0,
+        size_src_staging_index,
+        usage_src_staging_index,
+        VK_SHARING_MODE_EXCLUSIVE,
+        0,
+        nullptr };
+    resultb = vkCreateBuffer(logical_device, &buffer_create_info_for_staging_index, nullptr, &index_staging_buffer);//this is the source now
+    if (VK_SUCCESS != resultb)
+    {
+        std::cout << "cant create dst staging buffer\n";
+        return false;
+    }
+    ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+    // now let us do the same for buffer which is going to accept the data from staging buffer
+    VkDeviceSize size_dst_staging_index = data_size_for_index;
+    VkBufferUsageFlags usage_dst_staging_index = VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_INDEX_BUFFER_BIT;
+    VkBufferCreateInfo buffer_create_info_for_index = {
+        VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
+        nullptr,
+        0,
+        size_dst_staging_index,
+        usage_dst_staging_index,
+        VK_SHARING_MODE_EXCLUSIVE,
+        0,
+        nullptr };
+    resultb = vkCreateBuffer(logical_device, &buffer_create_info_for_index, nullptr, &index_buffer);//ok this the final destination like staging_dst_buffer 
     if (VK_SUCCESS != resultb)
     {
         std::cout << "cant create dst staging buffer\n";
@@ -211,6 +269,8 @@ bool allocatingandbindingmemory()
     //vkGetBufferMemoryRequirements(logical_device, buffer, &memory_requirements);                                 // we are getting requirements to assign memory to allocate memeory
     vkGetBufferMemoryRequirements(logical_device, staging_buffer, &memory_requirements_for_staging);             // now that last parameter will store the memory requiremnts
     vkGetBufferMemoryRequirements(logical_device, staging_dst_buffer, &memory_requirements_for_dst_staging);             // now that last parameter will store the memory requiremnts
+    vkGetBufferMemoryRequirements(logical_device, index_buffer, &memory_requirements_for_index);             // now that last parameter will store the memory requiremnts
+    vkGetBufferMemoryRequirements(logical_device, index_staging_buffer, &memory_requirements_for_staging_index);             // now that last parameter will store the memory requiremnts
 
     //vkGetBufferMemoryRequirements(logical_device, uniform_texel_buffer, &memory_requirements_for_uniform_texel); // now that last parameter will store the memory requiremnts
     // here memory types we are getting properties of physical device
@@ -265,6 +325,40 @@ bool allocatingandbindingmemory()
         }
 
     }
+    for (uint32_t type = 0; type < physical_device_memory_properties.memoryTypeCount; type++)
+    { // here we took type 0 so every memory type count we will iterate we will loop untill all memory type in physical device count which is basically a array so we will iterate untill all memory type counts get included we will get type - 1 total count of types at last
+        if ((memory_requirements_for_staging_index.memoryTypeBits & (1 << type)) && ((physical_device_memory_properties.memoryTypes[type].propertyFlags & memory_property_for_staging_index) == memory_property_for_staging_index))
+        {
+            VkMemoryAllocateInfo buffer_memory_allocate_info_for_staging_index = {
+                VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO,
+                nullptr,
+                memory_requirements_for_staging_index.size,
+                type };
+            resultb = vkAllocateMemory(logical_device, &buffer_memory_allocate_info_for_staging_index, nullptr, &memory_object_for_staging_index); // now memory object is populated with buffer which is host visible
+            if (VK_SUCCESS == resultb)
+            {
+                break;
+            }
+        }
+
+    }
+    for (uint32_t type = 0; type < physical_device_memory_properties.memoryTypeCount; type++)
+    { // here we took type 0 so every memory type count we will iterate we will loop untill all memory type in physical device count which is basically a array so we will iterate untill all memory type counts get included we will get type - 1 total count of types at last
+        if ((memory_requirements_for_index.memoryTypeBits & (1 << type)) && ((physical_device_memory_properties.memoryTypes[type].propertyFlags & memory_property_for_index) == memory_property_for_index))
+        {
+            VkMemoryAllocateInfo buffer_memory_allocate_info_for_index = {
+                VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO,
+                nullptr,
+                memory_requirements_for_index.size,
+                type };
+            resultb = vkAllocateMemory(logical_device, &buffer_memory_allocate_info_for_index, nullptr, &memory_object_for_index); // now memory object is populated with buffer which is host visible
+            if (VK_SUCCESS == resultb)
+            {
+                break;
+            }
+        }
+
+    }
     /*for (uint32_t type = 0; type < physical_device_memory_properties.memoryTypeCount; type++)
     { // here we took type 0 so every memory type count we will iterate we will loop untill all memory type in physical device count which is basically a array so we will iterate untill all memory type counts get included we will get type - 1 total count of types at last
         if ((memory_requirements_for_uniform_texel.memoryTypeBits & (1 << type)) && ((physical_device_memory_properties.memoryTypes[type].propertyFlags & memory_property_for_uniform_texel) == memory_property_for_uniform_texel))
@@ -299,7 +393,9 @@ bool allocatingandbindingmemory()
         }
     }*/
     vkBindBufferMemory(logical_device, staging_buffer, memory_object_for_staging, 0);
+    vkBindBufferMemory(logical_device, index_staging_buffer, memory_object_for_staging_index, 0);
     vkBindBufferMemory(logical_device, staging_dst_buffer, memory_object_for_dst_staging, 0);
+    vkBindBufferMemory(logical_device, index_buffer, memory_object_for_index, 0);
     return true;
 }
 //in my case see i have a vertex buffer its in staging then going to dst it smooth soo wiht this memory barrier there are many uses of buffer to be readby cmdbuffer like first i want to first it should br vertx
@@ -318,7 +414,7 @@ bool stagingresources()//i will just call it vertex buffer
     using namespace VulkanCookbook;
     const void* data = triangle_vertices;                                                                                        // its the actual data which i want in staging buffer like it contains data to which i will give it host visin=ble buffer
     void* local_pointer;                                                                                   // this thing will have the memory address of  that data of stagingbuffer not at all related to gpu memopry
-    resultb = vkMapMemory(logical_device, memory_object_for_staging, offset, data_size, 0, &local_pointer); // here i am getting the local_pointer a adrees of the dsta which is cpu it now have the pointer of host visble memory
+    resultb = vkMapMemory(logical_device, memory_object_for_staging, offset, VK_WHOLE_SIZE, 0, &local_pointer); // here i am getting the local_pointer a adrees of the dsta which is cpu it now have the pointer of host visble memory
     if (VK_SUCCESS != resultb)
     { // like now i want to share data so memoryobject contains all i want so i wiill use it now with map memory its
         std::cout << "error in mapping memory\n";
@@ -331,7 +427,7 @@ bool stagingresources()//i will just call it vertex buffer
                                                           nullptr,
                                                           memory_object_for_staging,
                                                           offset,
-                                                          data_size} };
+                                                          VK_WHOLE_SIZE} };
     resultb = vkFlushMappedMemoryRanges(logical_device, static_cast<uint32_t>(memory_ranges.size()), &memory_ranges[0]);
     if (VK_SUCCESS != resultb)
         //like its saying i am done storing data in cpu i am ready to be fucked by gpu 
@@ -340,6 +436,32 @@ bool stagingresources()//i will just call it vertex buffer
         return false;
     }
     vkUnmapMemory(logical_device, memory_object_for_staging);
+    ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+    /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+    const void* data_index = indices.data();                                                                                        // its the actual data which i want in staging buffer like it contains data to which i will give it host visin=ble buffer
+    local_pointer;                                                                                   // this thing will have the memory address of  that data of stagingbuffer not at all related to gpu memopry
+    resultb = vkMapMemory(logical_device, memory_object_for_staging_index, offset, VK_WHOLE_SIZE, 0, &local_pointer); // here i am getting the local_pointer a adrees of the dsta which is cpu it now have the pointer of host visble memory
+    if (VK_SUCCESS != resultb)
+    { // like now i want to share data so memoryobject contains all i want so i wiill use it now with map memory its
+        std::cout << "error in mapping memory\n";
+        return false;
+    }
+    std::memcpy(local_pointer, data_index, data_size_for_index);      // its saying like copy data like vertex then copy them in local_pointers pointing address local pointer is pointing to somewhere in gpu
+    std::vector<VkMappedMemoryRange> memory_ranges_for_index = {// like its thr range ofmemory ofdevice ig
+                                                      {
+                                                          VK_STRUCTURE_TYPE_MAPPED_MEMORY_RANGE,
+                                                          nullptr,
+                                                          memory_object_for_staging_index,
+                                                          offset,
+                                                          VK_WHOLE_SIZE} };
+    resultb = vkFlushMappedMemoryRanges(logical_device, static_cast<uint32_t>(memory_ranges_for_index.size()), &memory_ranges_for_index[0]);
+    if (VK_SUCCESS != resultb)
+        //like its saying i am done storing data in cpu i am ready to be fucked by gpu 
+    {
+        std::cout << "error in flushing mapping memory\n";
+        return false;
+    }
+    vkUnmapMemory(logical_device, memory_object_for_staging_index);
     return true;
 }
 bool copyingvertexbuffer() {
@@ -441,3 +563,31 @@ bool freeingcmd()
     }
     return true;
 }*/
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+//vertex buffer input descripiton 
+bool bufferbinding()//like to specify from where to take vertex data
+{
+    using namespace VulkanCookbook;
+    binding_descriptions = {
+    {
+        0,
+        sizeof(Vertex),   //  was 8, now 3 cause i have 3 0.0f na that why or i can use the size of that vector aslo 
+        VK_VERTEX_INPUT_RATE_VERTEX
+    }
+    };
+    attribute_descriptions = (VkVertexInputAttributeDescription*)malloc(sizeof(VkVertexInputAttributeDescription) * 2);
+    memset(attribute_descriptions, 0, sizeof(attribute_descriptions) * 2);
+    ///this is for vertex data 
+    attribute_descriptions[0].binding = 0;
+    attribute_descriptions[0].location = 0;
+    attribute_descriptions[0].format = VK_FORMAT_R32G32_SFLOAT;
+    attribute_descriptions[0].offset = offsetof(Vertex, position);
+    //now lets do for color woahhhh
+    attribute_descriptions[1].binding = 0;
+    attribute_descriptions[1].location = 1;
+    attribute_descriptions[1].format = VK_FORMAT_R32G32B32_SFLOAT;
+    attribute_descriptions[1].offset = offsetof(Vertex, color);
+
+    /// i will bind vertex in pipeline.cpp cause my all bindings are from there
+    return true;
+}

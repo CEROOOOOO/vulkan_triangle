@@ -74,6 +74,7 @@ int main()
     if (allocatingandbindingmemory())std::cout << "fuck you25\n";
     if (stagingresources())std::cout << "gugujhy\n";
     if (copyingvertexbuffer())std::cout << "iuhikjho9\n";
+    if (bufferbinding())std::cout << "iuhikjhozn";
     if (renderpassandframebuffer())std::cout << "fuck you37\n";
     if (creatingcommand())std::cout << "fuck you38\n";
     if (creatingshadermodule())std::cout << "fuck you39\n";
